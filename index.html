@@ -407,12 +407,16 @@
                     </div>
                 </div>
 
-                <div id="ctrl-save-toast" class="hidden bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs rounded-xl p-3 text-center">
-                    <i class="fa-solid fa-circle-check mr-1"></i> Konfigurasi berhasil disimpan & disinkronkan ke seluruh perangkat!
+                <!-- Notifikasi Berhasil / Gagal Simpan Pengaturan & PIN -->
+                <div id="ctrl-save-toast" class="hidden bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs rounded-xl p-3.5 text-center font-medium">
+                    <i class="fa-solid fa-circle-check mr-1"></i> <span id="ctrl-save-toast-text">Konfigurasi & PIN Pengawas berhasil disimpan ke Server!</span>
+                </div>
+                <div id="ctrl-error-toast" class="hidden bg-red-500/20 border border-red-500/40 text-red-300 text-xs rounded-xl p-3.5 text-center font-medium">
+                    <i class="fa-solid fa-circle-xmark mr-1"></i> <span id="ctrl-error-toast-text">Gagal menyimpan PIN ke Server!</span>
                 </div>
 
                 <div class="flex flex-wrap gap-3 pt-2">
-                    <button onclick="saveControlSettings()" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 px-5 rounded-xl text-sm transition flex items-center justify-center gap-2">
+                    <button id="btn-save-settings" onclick="saveControlSettings()" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 px-5 rounded-xl text-sm transition flex items-center justify-center gap-2">
                         <i class="fa-solid fa-floppy-disk"></i> Simpan & Sinkronkan Pengaturan
                     </button>
                     <button onclick="resetDefaultSettings()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-medium py-2.5 px-4 rounded-xl text-sm transition">
@@ -654,10 +658,13 @@
 
         const STORAGE_PREFIX = 'terunax_x_';
         const storageKey = (key) => STORAGE_PREFIX + key;
+        const DEFAULT_ROOM_ID = 'smansateruna-2026';
 
-        const APP_VERSION = "v1.2";
+        const APP_VERSION = "v1.5";
         if (localStorage.getItem(storageKey('app_version')) !== APP_VERSION) {
             localStorage.setItem(storageKey('app_version'), APP_VERSION);
+            localStorage.setItem(storageKey('room_id'), DEFAULT_ROOM_ID);
+            localStorage.removeItem(storageKey('custom_firebase'));
             window.location.reload(true);
         }
 
@@ -678,7 +685,6 @@
             const savedCfg = JSON.parse(localStorage.getItem(storageKey('config')));
             if (savedCfg) {
                 examConfig = { ...DEFAULT_CONFIG, ...savedCfg };
-                // Mencegah status 'blocked' dari cache lokal mengunci aplikasi saat awal dimuat
                 if (examConfig.examMode === 'blocked') {
                     examConfig.examMode = 'active';
                     examConfig.examOpen = true;
@@ -696,6 +702,7 @@
         let currentSessionDocId = null;
         let allSessionsCache = [];
         let verifiedAdminPin = null;
+        let lastCloudError = "";
 
         const FIREBASE_CONFIG_X = {
             apiKey: "AIzaSyAE__K653WJfZpz_FpZ72Z0Cit2hIJQXhU",
@@ -709,7 +716,7 @@
 
         let db = null;
         let currentUser = null;
-        let appId = localStorage.getItem(storageKey('room_id')) || 'smansateruna-2026';
+        let appId = localStorage.getItem(storageKey('room_id')) || DEFAULT_ROOM_ID;
 
         function getActiveFirebaseConfig() {
             try {
@@ -725,6 +732,25 @@
         function resolveCurrentExamMode() {
             if (examConfig.examMode) return examConfig.examMode;
             return examConfig.examOpen === false ? 'inactive' : 'active';
+        }
+
+        function showSettingsFeedback(isSuccess, message) {
+            const okBox = document.getElementById('ctrl-save-toast');
+            const okText = document.getElementById('ctrl-save-toast-text');
+            const errBox = document.getElementById('ctrl-error-toast');
+            const errText = document.getElementById('ctrl-error-toast-text');
+
+            if (okBox) okBox.classList.add('hidden');
+            if (errBox) errBox.classList.add('hidden');
+
+            if (isSuccess && okBox && okText) {
+                okText.textContent = message;
+                okBox.classList.remove('hidden');
+                setTimeout(() => okBox.classList.add('hidden'), 5000);
+            } else if (!isSuccess && errBox && errText) {
+                errText.textContent = message;
+                errBox.classList.remove('hidden');
+            }
         }
 
         function showBulkToast(message) {
@@ -791,12 +817,14 @@
                 if (currentMode === 'active') {
                     closedBanner.classList.add('hidden');
                 } else if (currentMode === 'inactive') {
+                    closedBanner.classList.remove('hidden');
                     closedBanner.className = "bg-amber-500/15 border border-amber-500/40 rounded-xl p-4 mb-5 flex items-start gap-3";
                     bannerIcon.className = "fa-solid fa-clock text-amber-400 text-lg mt-0.5";
                     bannerTitle.className = "text-amber-300 font-bold text-sm";
                     bannerTitle.textContent = "Ujian Belum Aktif";
                     bannerDesc.textContent = "Sesi ujian saat ini belum dibuka oleh Pengawas / Admin. Silakan tunggu hingga tombol mulai diaktifkan.";
                 } else if (currentMode === 'blocked') {
+                    closedBanner.classList.remove('hidden');
                     closedBanner.className = "bg-red-500/15 border border-red-500/40 rounded-xl p-4 mb-5 flex items-start gap-3";
                     bannerIcon.className = "fa-solid fa-shield-halved text-red-400 text-lg mt-0.5";
                     bannerTitle.className = "text-red-300 font-bold text-sm";
@@ -858,10 +886,11 @@
             try {
                 const cfg = getActiveFirebaseConfig();
                 if (!cfg || !cfg.apiKey) {
+                    lastCloudError = "Konfigurasi Firebase tidak ditemukan.";
                     updateServerStatusBadge(false);
                     return;
                 }
-                const app = initializeApp(cfg, 'teruna-x');
+                const app = initializeApp(cfg, 'teruna-sync-' + appId);
                 const auth = getAuth(app);
                 db = getFirestore(app);
 
@@ -871,20 +900,20 @@
                     await signInAnonymously(auth);
                 }
                 currentUser = auth.currentUser;
+                lastCloudError = "";
                 updateServerStatusBadge(true);
 
-                // Dengarkan perubahan konfigurasi global dari server
+                // Dengarkan perubahan konfigurasi global dari server secara langsung
                 const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_settings', 'global');
                 onSnapshot(configDocRef, (snap) => {
                     if (snap.exists()) {
                         const data = snap.data();
-                        // Abaikan pembaruan jika dokumen tidak terverifikasi PIN pengawas
-                        if (data.adminAuthPin && data.adminAuthPin !== examConfig.proctorPin && !verifiedAdminPin) {
-                            return;
-                        }
                         examConfig = { ...DEFAULT_CONFIG, ...data };
                         if (!data.examMode) {
                             examConfig.examMode = data.examOpen === false ? 'inactive' : 'active';
+                        }
+                        if (verifiedAdminPin && data.proctorPin) {
+                            verifiedAdminPin = String(data.proctorPin);
                         }
                         localStorage.setItem(storageKey('config'), JSON.stringify(examConfig));
                         applyConfigToUI();
@@ -933,6 +962,7 @@
                 });
             } catch (err) {
                 console.warn("Mode offline lokal aktif:", err);
+                lastCloudError = err?.code || err?.message || "Gagal terhubung ke Firebase.";
                 updateServerStatusBadge(false);
             }
         }
@@ -998,10 +1028,7 @@
         };
 
         window.setExamMode = async function (mode) {
-            if (!verifiedAdminPin) {
-                alert("Sesi admin tidak terverifikasi. Silakan login ulang.");
-                return;
-            }
+            if (!verifiedAdminPin) return;
             examConfig.examMode = mode;
             examConfig.examOpen = mode === 'active';
             localStorage.setItem(storageKey('config'), JSON.stringify(examConfig));
@@ -1092,14 +1119,25 @@
         };
 
         window.saveControlSettings = async function () {
-            if (!verifiedAdminPin) return;
+            if (!verifiedAdminPin) {
+                showSettingsFeedback(false, "Sesi admin habis. Silakan keluar dan login ulang ke Ruang Admin.");
+                return;
+            }
+
+            const btnSave = document.getElementById('btn-save-settings');
+            if (btnSave) {
+                btnSave.disabled = true;
+                btnSave.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...`;
+            }
+
+            const oldPin = verifiedAdminPin;
             const newSchool = document.getElementById('ctrl-school-name').value.trim() || DEFAULT_CONFIG.schoolName;
             const newPin = document.getElementById('ctrl-proctor-pin').value.trim() || DEFAULT_CONFIG.proctorPin;
             const newUrl = document.getElementById('ctrl-exam-url').value.trim() || DEFAULT_CONFIG.examUrl;
             const newDur = parseInt(document.getElementById('ctrl-duration').value, 10) || DEFAULT_CONFIG.durationMinutes;
             const newMax = parseInt(document.getElementById('ctrl-max-violations').value, 10) || DEFAULT_CONFIG.maxViolations;
 
-            examConfig = {
+            const updatedConfig = {
                 ...examConfig,
                 schoolName: newSchool,
                 proctorPin: newPin,
@@ -1108,42 +1146,71 @@
                 maxViolations: newMax
             };
 
-            localStorage.setItem(storageKey('config'), JSON.stringify(examConfig));
-            applyConfigToUI();
-            renderAdminStudentsTable();
-
-            if (db && currentUser) {
-                try {
-                    const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_settings', 'global');
-                    await setDoc(configDocRef, {
-                        ...examConfig,
-                        adminAuthPin: verifiedAdminPin,
-                        updatedAt: Date.now()
-                    }, { merge: true });
-                    verifiedAdminPin = newPin;
-                } catch (e) {}
+            if (!db || !currentUser) {
+                examConfig = updatedConfig;
+                verifiedAdminPin = newPin;
+                localStorage.setItem(storageKey('config'), JSON.stringify(examConfig));
+                applyConfigToUI();
+                renderAdminStudentsTable();
+                if (btnSave) {
+                    btnSave.disabled = false;
+                    btnSave.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Simpan & Sinkronkan Pengaturan`;
+                }
+                showSettingsFeedback(false, `Tersimpan LOKAL saja (Server tidak terhubung: ${lastCloudError || 'Offline'}). Aktifkan Anonymous Auth di Firebase Console.`);
+                return;
             }
 
-            const toast = document.getElementById('ctrl-save-toast');
-            toast.classList.remove('hidden');
-            setTimeout(() => toast.classList.add('hidden'), 3000);
+            try {
+                const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_settings', 'global');
+                await setDoc(configDocRef, {
+                    ...updatedConfig,
+                    adminAuthPin: oldPin,
+                    updatedAt: Date.now()
+                }, { merge: true });
+
+                examConfig = updatedConfig;
+                verifiedAdminPin = newPin;
+                localStorage.setItem(storageKey('config'), JSON.stringify(examConfig));
+                applyConfigToUI();
+                renderAdminStudentsTable();
+                showSettingsFeedback(true, `BERHASIL! PIN Pengawas baru (${newPin}) & pengaturan telah tersimpan di Server Pusat.`);
+            } catch (e) {
+                console.error("Gagal menyimpan ke Firebase:", e);
+                const errCode = e?.code || e?.message || "Akses ditolak";
+                showSettingsFeedback(false, `GAGAL menyimpan ke Server (${errCode}). Pastikan Firestore Rules mengizinkan penulisan dengan PIN saat ini.`);
+            } finally {
+                if (btnSave) {
+                    btnSave.disabled = false;
+                    btnSave.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Simpan & Sinkronkan Pengaturan`;
+                }
+            }
         };
 
         window.resetDefaultSettings = async function () {
             if (!verifiedAdminPin) return;
-            examConfig = { ...DEFAULT_CONFIG };
-            localStorage.setItem(storageKey('config'), JSON.stringify(examConfig));
-            applyConfigToUI();
+            const oldPin = verifiedAdminPin;
+            const resetConfig = { ...DEFAULT_CONFIG };
+
             if (db && currentUser) {
                 try {
                     const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_settings', 'global');
                     await setDoc(configDocRef, {
-                        ...examConfig,
-                        adminAuthPin: verifiedAdminPin,
+                        ...resetConfig,
+                        adminAuthPin: oldPin,
                         updatedAt: Date.now()
                     });
-                } catch (e) {}
+                } catch (e) {
+                    const errCode = e?.code || e?.message || "Akses ditolak";
+                    showSettingsFeedback(false, `GAGAL reset ke Server (${errCode}).`);
+                    return;
+                }
             }
+
+            examConfig = resetConfig;
+            verifiedAdminPin = DEFAULT_CONFIG.proctorPin;
+            localStorage.setItem(storageKey('config'), JSON.stringify(examConfig));
+            applyConfigToUI();
+            showSettingsFeedback(true, "Pengaturan & PIN berhasil direset ke default (123456).");
         };
 
         // =====================================================================
