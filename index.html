@@ -150,8 +150,8 @@
                     <div>
                         <div class="flex items-center gap-2">
                             <h2 class="text-lg font-bold text-white">Ruang Admin & Monitoring Ujian (Kelas X)</h2>
-                            <span id="cloud-sync-badge" class="text-[11px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full">
-                                <i class="fa-solid fa-wifi mr-1"></i>Live Sync
+                            <span id="cloud-sync-badge" class="text-[11px] bg-amber-500/20 text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded-full">
+                                <i class="fa-solid fa-spinner fa-spin mr-1"></i>Menghubungkan...
                             </span>
                         </div>
                         <p class="text-xs text-slate-400">Kontrol Konfigurasi Global & Pantau Status Peserta Secara Real-Time</p>
@@ -236,12 +236,15 @@
 
                 <!-- Peringatan Jika Belum Terhubung ke Server Pusat -->
                 <div id="offline-server-warning" class="hidden bg-amber-500/15 border border-amber-500/40 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
-                    <div class="text-xs text-amber-300 flex items-center gap-2">
-                        <i class="fa-solid fa-triangle-exclamation text-amber-400 text-base"></i>
-                        <span><strong>Mode Lokal (Terpisah):</strong> Aplikasi belum terhubung ke Server Pusat. Data siswa di HP berbeda belum masuk ke sini.</span>
+                    <div class="text-xs text-amber-300 flex items-start gap-2">
+                        <i class="fa-solid fa-triangle-exclamation text-amber-400 text-base mt-0.5"></i>
+                        <div>
+                            <span class="font-bold block">Mode Lokal (Terpisah): Aplikasi belum terhubung ke Server Pusat.</span>
+                            <span id="offline-server-detail" class="text-[11px] text-amber-200/80 block mt-0.5">Memeriksa koneksi ke Firebase...</span>
+                        </div>
                     </div>
                     <button onclick="switchAdminTab('server')" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition shrink-0">
-                        Hubungkan Server Sekarang
+                        Cek Koneksi Server
                     </button>
                 </div>
 
@@ -429,9 +432,12 @@
             <div id="admin-tab-server" class="hidden p-6 space-y-5">
                 <div class="bg-indigo-950/40 border border-indigo-500/30 rounded-xl p-4 space-y-2 text-xs text-slate-300">
                     <h3 class="text-sm font-bold text-indigo-400 flex items-center gap-2">
-                        <i class="fa-solid fa-circle-nodes"></i> Cara Menyatukan Semua HP Siswa ke Satu Server
+                        <i class="fa-solid fa-circle-nodes"></i> Diagnostik & Koneksi Server Pusat
                     </h3>
-                    <p>Konfigurasi Firebase proyek <strong>teruna-619dc</strong> dengan ruang server <strong>Kelas X</strong> (<code>smansateruna-2026</code>) sudah tertanam otomatis. Anda juga dapat menyalin link berbagi atau mengganti ID ruang server di bawah ini.</p>
+                    <p>Konfigurasi Firebase proyek <strong>teruna-619dc</strong> dengan ruang server <strong>Kelas X</strong> (<code>smansateruna-2026</code>) sudah tertanam otomatis.</p>
+                    <div id="server-diagnostic-box" class="bg-slate-950 border border-slate-800 rounded-lg p-3 font-mono text-[11px] text-slate-300 mt-2">
+                        Status Koneksi: Memeriksa...
+                    </div>
                 </div>
 
                 <div>
@@ -464,6 +470,9 @@
                 <div class="flex flex-wrap gap-3">
                     <button onclick="saveServerConnection()" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 px-5 rounded-xl text-sm transition flex items-center justify-center gap-2">
                         <i class="fa-solid fa-plug"></i> Simpan & Hubungkan Server
+                    </button>
+                    <button onclick="retryCloudConnection()" class="bg-amber-600 hover:bg-amber-500 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-rotate"></i> Coba Hubungkan Ulang
                     </button>
                     <button onclick="copyMagicShareLink()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition flex items-center justify-center gap-2">
                         <i class="fa-solid fa-share-nodes"></i> Salin Link Ujian
@@ -652,21 +661,13 @@
          LOGIKA JAVASCRIPT KEAMANAN, PORTAL UJIAN & CLOUD ADMIN SYNC
          ===================================================================== -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, collection, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const STORAGE_PREFIX = 'terunax_x_';
         const storageKey = (key) => STORAGE_PREFIX + key;
         const DEFAULT_ROOM_ID = 'smansateruna-2026';
-
-        const APP_VERSION = "v1.5";
-        if (localStorage.getItem(storageKey('app_version')) !== APP_VERSION) {
-            localStorage.setItem(storageKey('app_version'), APP_VERSION);
-            localStorage.setItem(storageKey('room_id'), DEFAULT_ROOM_ID);
-            localStorage.removeItem(storageKey('custom_firebase'));
-            window.location.reload(true);
-        }
 
         const DEFAULT_CONFIG = {
             schoolName: "SMAN 1 Teruna",
@@ -703,6 +704,7 @@
         let allSessionsCache = [];
         let verifiedAdminPin = null;
         let lastCloudError = "";
+        let isServerConnected = false;
 
         const FIREBASE_CONFIG_X = {
             apiKey: "AIzaSyAE__K653WJfZpz_FpZ72Z0Cit2hIJQXhU",
@@ -717,6 +719,7 @@
         let db = null;
         let currentUser = null;
         let appId = localStorage.getItem(storageKey('room_id')) || DEFAULT_ROOM_ID;
+        let unsubscribers = [];
 
         function getActiveFirebaseConfig() {
             try {
@@ -881,8 +884,16 @@
             }
         }
 
+        function cleanupListeners() {
+            unsubscribers.forEach(fn => {
+                try { fn(); } catch (e) {}
+            });
+            unsubscribers = [];
+        }
+
         // Inisialisasi Firebase & Sinkronisasi Real-Time
         async function initCloudSync() {
+            cleanupListeners();
             try {
                 const cfg = getActiveFirebaseConfig();
                 if (!cfg || !cfg.apiKey) {
@@ -890,7 +901,10 @@
                     updateServerStatusBadge(false);
                     return;
                 }
-                const app = initializeApp(cfg, 'teruna-sync-' + appId);
+
+                const appName = 'teruna-sync-' + appId;
+                const existingApp = getApps().find(a => a.name === appName);
+                const app = existingApp || initializeApp(cfg, appName);
                 const auth = getAuth(app);
                 db = getFirestore(app);
 
@@ -900,12 +914,33 @@
                     await signInAnonymously(auth);
                 }
                 currentUser = auth.currentUser;
+
+                const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_settings', 'global');
+
+                // Ambil data awal sekali untuk memastikan izin baca Firestore aktif
+                const initialSnap = await getDoc(configDocRef);
+                if (initialSnap.exists()) {
+                    const data = initialSnap.data();
+                    examConfig = { ...DEFAULT_CONFIG, ...data };
+                    if (!data.examMode) {
+                        examConfig.examMode = data.examOpen === false ? 'inactive' : 'active';
+                    }
+                    localStorage.setItem(storageKey('config'), JSON.stringify(examConfig));
+                    applyConfigToUI();
+                } else {
+                    // Buat dokumen konfigurasi awal di server jika belum pernah ada
+                    await setDoc(configDocRef, {
+                        ...examConfig,
+                        adminAuthPin: examConfig.proctorPin,
+                        updatedAt: Date.now()
+                    }, { merge: true });
+                }
+
                 lastCloudError = "";
                 updateServerStatusBadge(true);
 
                 // Dengarkan perubahan konfigurasi global dari server secara langsung
-                const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_settings', 'global');
-                onSnapshot(configDocRef, (snap) => {
+                const unsubConfig = onSnapshot(configDocRef, (snap) => {
                     if (snap.exists()) {
                         const data = snap.data();
                         examConfig = { ...DEFAULT_CONFIG, ...data };
@@ -924,22 +959,29 @@
                             showBlockedResultScreen(reason);
                         }
                     }
+                }, (err) => {
+                    lastCloudError = `Firestore Config Error (${err.code}): ${err.message}`;
+                    updateServerStatusBadge(false);
                 });
+                unsubscribers.push(unsubConfig);
 
                 // Dengarkan daftar peserta terdaftar
                 const partColRef = collection(db, 'artifacts', appId, 'public', 'data', 'exam_participants');
-                onSnapshot(partColRef, (snapshot) => {
+                const unsubPart = onSnapshot(partColRef, (snapshot) => {
                     const list = [];
                     snapshot.forEach((d) => list.push({ id: d.id, ...d.data() }));
                     registeredParticipants = list;
                     localStorage.setItem(storageKey('participants'), JSON.stringify(list));
                     renderRegisteredParticipantsTable();
                     renderAdminStudentsTable();
+                }, (err) => {
+                    console.warn("Gagal sinkronisasi peserta:", err);
                 });
+                unsubscribers.push(unsubPart);
 
                 // Dengarkan seluruh sesi siswa secara real-time
                 const sessionsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'exam_sessions');
-                onSnapshot(sessionsColRef, (snapshot) => {
+                const unsubSessions = onSnapshot(sessionsColRef, (snapshot) => {
                     const sessions = [];
                     snapshot.forEach((docSnap) => {
                         const data = { docId: docSnap.id, ...docSnap.data() };
@@ -959,29 +1001,58 @@
                     });
                     allSessionsCache = sessions;
                     renderAdminStudentsTable();
+                }, (err) => {
+                    console.warn("Gagal sinkronisasi sesi:", err);
                 });
+                unsubscribers.push(unsubSessions);
             } catch (err) {
-                console.warn("Mode offline lokal aktif:", err);
-                lastCloudError = err?.code || err?.message || "Gagal terhubung ke Firebase.";
+                console.error("Koneksi server gagal:", err);
+                lastCloudError = `${err?.code || 'Error'}: ${err?.message || 'Gagal terhubung ke Firebase.'}`;
                 updateServerStatusBadge(false);
             }
         }
 
+        window.retryCloudConnection = async function () {
+            const badge = document.getElementById('cloud-sync-badge');
+            const diag = document.getElementById('server-diagnostic-box');
+            if (badge) {
+                badge.className = "text-[11px] bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full";
+                badge.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1"></i>Menghubungkan ulang...`;
+            }
+            if (diag) diag.textContent = "Mencoba menghubungkan ulang ke server Firebase...";
+            await initCloudSync();
+        };
+
         function updateServerStatusBadge(isConnected) {
+            isServerConnected = isConnected;
             const badge = document.getElementById('cloud-sync-badge');
             const warn = document.getElementById('offline-server-warning');
+            const warnDetail = document.getElementById('offline-server-detail');
+            const diagBox = document.getElementById('server-diagnostic-box');
+
             if (isConnected) {
                 if (badge) {
                     badge.className = "text-[11px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full";
                     badge.innerHTML = `<i class="fa-solid fa-wifi mr-1"></i>Terhubung Server (${appId})`;
                 }
                 if (warn) warn.classList.add('hidden');
+                if (diagBox) {
+                    diagBox.className = "bg-emerald-950/50 border border-emerald-500/30 rounded-lg p-3 font-mono text-[11px] text-emerald-300 mt-2";
+                    diagBox.innerHTML = `✅ TERHUBUNG KE SERVER PUSAT<br>Project ID: ${getActiveFirebaseConfig().projectId}<br>Room ID: ${appId}<br>User Auth UID: ${currentUser ? currentUser.uid : '-'}`;
+                }
             } else {
                 if (badge) {
                     badge.className = "text-[11px] bg-amber-500/20 text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded-full";
                     badge.innerHTML = `<i class="fa-solid fa-hard-drive mr-1"></i>Mode Lokal`;
                 }
                 if (warn) warn.classList.remove('hidden');
+                if (warnDetail) {
+                    warnDetail.textContent = `Penyebab: ${lastCloudError || 'Tidak dapat menjangkau server Firebase.'}`;
+                }
+                if (diagBox) {
+                    diagBox.className = "bg-red-950/50 border border-red-500/30 rounded-lg p-3 font-mono text-[11px] text-red-300 mt-2";
+                    diagBox.innerHTML = `❌ GAGAL TERHUBUNG KE SERVER<br>Detail Error: ${escapeHtml(lastCloudError || 'Unknown error')}<br>Solusi: Pastikan Anonymous Auth aktif, domain diizinkan di Firebase Auth, dan Firestore Rules mengizinkan akses.`;
+                }
             }
         }
 
@@ -1034,12 +1105,13 @@
             localStorage.setItem(storageKey('config'), JSON.stringify(examConfig));
             applyConfigToUI();
 
-            if (db && currentUser) {
+            if (db && currentUser && isServerConnected) {
                 try {
                     const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_settings', 'global');
                     await setDoc(configDocRef, {
                         examMode: examConfig.examMode,
                         examOpen: examConfig.examOpen,
+                        proctorPin: examConfig.proctorPin,
                         adminAuthPin: verifiedAdminPin,
                         updatedAt: Date.now()
                     }, { merge: true });
@@ -1146,7 +1218,7 @@
                 maxViolations: newMax
             };
 
-            if (!db || !currentUser) {
+            if (!db || !currentUser || !isServerConnected) {
                 examConfig = updatedConfig;
                 verifiedAdminPin = newPin;
                 localStorage.setItem(storageKey('config'), JSON.stringify(examConfig));
@@ -1156,7 +1228,7 @@
                     btnSave.disabled = false;
                     btnSave.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Simpan & Sinkronkan Pengaturan`;
                 }
-                showSettingsFeedback(false, `Tersimpan LOKAL saja (Server tidak terhubung: ${lastCloudError || 'Offline'}). Aktifkan Anonymous Auth di Firebase Console.`);
+                showSettingsFeedback(false, `Tersimpan LOKAL saja (Server belum terhubung: ${lastCloudError || 'Offline'}).`);
                 return;
             }
 
@@ -1177,7 +1249,7 @@
             } catch (e) {
                 console.error("Gagal menyimpan ke Firebase:", e);
                 const errCode = e?.code || e?.message || "Akses ditolak";
-                showSettingsFeedback(false, `GAGAL menyimpan ke Server (${errCode}). Pastikan Firestore Rules mengizinkan penulisan dengan PIN saat ini.`);
+                showSettingsFeedback(false, `GAGAL menyimpan ke Server (${errCode}). Periksa Firestore Rules di Firebase Console.`);
             } finally {
                 if (btnSave) {
                     btnSave.disabled = false;
@@ -1191,7 +1263,7 @@
             const oldPin = verifiedAdminPin;
             const resetConfig = { ...DEFAULT_CONFIG };
 
-            if (db && currentUser) {
+            if (db && currentUser && isServerConnected) {
                 try {
                     const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_settings', 'global');
                     await setDoc(configDocRef, {
@@ -1256,7 +1328,7 @@
             examConfig.strictWhitelist = checked;
             localStorage.setItem(storageKey('config'), JSON.stringify(examConfig));
             applyConfigToUI();
-            if (db && currentUser) {
+            if (db && currentUser && isServerConnected) {
                 try {
                     const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_settings', 'global');
                     await setDoc(configDocRef, { strictWhitelist: checked, adminAuthPin: verifiedAdminPin }, { merge: true });
@@ -1285,7 +1357,7 @@
             nisInput.value = '';
             nameInput.value = '';
 
-            if (db && currentUser) {
+            if (db && currentUser && isServerConnected) {
                 try {
                     const docId = nis.replace(/[^a-zA-Z0-9_-]/g, '_');
                     await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'exam_participants', docId), { nis, name, adminAuthPin: verifiedAdminPin });
@@ -1300,7 +1372,7 @@
             renderRegisteredParticipantsTable();
             renderAdminStudentsTable();
 
-            if (db && currentUser) {
+            if (db && currentUser && isServerConnected) {
                 try {
                     const docId = nis.replace(/[^a-zA-Z0-9_-]/g, '_');
                     await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'exam_participants', docId));
@@ -1317,7 +1389,7 @@
             renderRegisteredParticipantsTable();
             renderAdminStudentsTable();
 
-            if (db && currentUser) {
+            if (db && currentUser && isServerConnected) {
                 for (const p of oldList) {
                     try {
                         const docId = p.nis.replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -1375,7 +1447,7 @@
                             registeredParticipants.push({ nis, name });
                         }
 
-                        if (db && currentUser) {
+                        if (db && currentUser && isServerConnected) {
                             const docId = nis.replace(/[^a-zA-Z0-9_-]/g, '_');
                             await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'exam_participants', docId), { nis, name, adminAuthPin: verifiedAdminPin });
                         }
@@ -1550,7 +1622,7 @@
         };
 
         window.remoteBlockStudent = async function (docId, sName, sId) {
-            if (!db || !currentUser || !verifiedAdminPin) return;
+            if (!db || !currentUser || !verifiedAdminPin || !isServerConnected) return;
             try {
                 const sessionRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_sessions', docId);
                 await setDoc(sessionRef, {
@@ -1565,7 +1637,7 @@
         };
 
         window.remoteUnlockStudent = async function (docId) {
-            if (!db || !currentUser || !verifiedAdminPin) return;
+            if (!db || !currentUser || !verifiedAdminPin || !isServerConnected) return;
             try {
                 const sessionRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_sessions', docId);
                 await updateDoc(sessionRef, {
@@ -1588,7 +1660,7 @@
 
             await setExamMode('blocked');
 
-            if (!db || !currentUser || targets.length === 0) {
+            if (!db || !currentUser || !isServerConnected || targets.length === 0) {
                 showBulkToast(`Mode Blokir Global diaktifkan (${targets.length} peserta diblokir).`);
                 return;
             }
@@ -1626,7 +1698,7 @@
                 await setExamMode('active');
             }
 
-            if (!db || !currentUser || blockedTargets.length === 0) {
+            if (!db || !currentUser || !isServerConnected || blockedTargets.length === 0) {
                 showBulkToast(`Akses dibuka. Tidak ada peserta berstatus terblokir saat ini.`);
                 return;
             }
@@ -1658,7 +1730,7 @@
         };
 
         window.clearAllSessionsAdmin = async function () {
-            if (!db || !currentUser || !verifiedAdminPin) return;
+            if (!db || !currentUser || !verifiedAdminPin || !isServerConnected) return;
             if (!confirm("Reset seluruh status sesi ujian siswa?")) return;
             for (const s of allSessionsCache) {
                 try {
@@ -1686,7 +1758,7 @@
                 localStorage.removeItem(storageKey('blocked_state'));
             }
 
-            if (db && currentUser && currentSessionDocId) {
+            if (db && currentUser && currentSessionDocId && isServerConnected) {
                 try {
                     const sessionRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_sessions', currentSessionDocId);
                     await setDoc(sessionRef, payload, { merge: true });
