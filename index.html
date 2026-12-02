@@ -35,7 +35,7 @@
 <body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col overflow-x-hidden">
 
     <!-- =====================================================================
-         1. LAYAR LOBI / PERSIAPAN UJIAN (Tampil Sebelum Ujian Dimulai)
+         1. LAYAR LOBI / PERSIAPAN UJIAN
          ===================================================================== -->
     <div id="lobby-screen" class="flex-1 flex items-center justify-center p-4 relative">
         <button onclick="openProctorLogin()" class="absolute top-4 right-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl transition flex items-center gap-2 shadow-lg">
@@ -57,7 +57,7 @@
                 Portal Asesmen • <span id="lobby-school-title" class="text-indigo-400 font-medium">Kelas X</span>
             </p>
 
-            <!-- Banner Pemberitahuan Jika Ujian Belum Diaktifkan atau Mode Blokir Aktif -->
+            <!-- Banner Pemberitahuan -->
             <div id="lobby-closed-banner" class="hidden bg-rose-500/15 border border-rose-500/40 rounded-xl p-4 mb-5 flex items-start gap-3">
                 <i id="lobby-banner-icon" class="fa-solid fa-clock text-rose-400 text-lg mt-0.5"></i>
                 <div>
@@ -115,7 +115,7 @@
     </div>
 
     <!-- =====================================================================
-         1B. MODAL LOGIN & RUANG ADMIN KONTROL (PROCTOR & LIVE MONITORING)
+         1B. MODAL LOGIN & RUANG ADMIN KONTROL
          ===================================================================== -->
     <div id="proctor-login-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="max-w-sm w-full bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-2xl">
@@ -142,7 +142,6 @@
     <!-- Layar Ruang Admin Kontrol -->
     <div id="control-room-screen" class="hidden flex-1 flex items-center justify-center p-3 sm:p-6">
         <div class="max-w-5xl w-full bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
-            <!-- Header Ruang Admin -->
             <div class="bg-slate-900/95 border-b border-slate-700 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/30 text-indigo-400 flex items-center justify-center">
@@ -181,7 +180,6 @@
 
             <!-- TAB 1: MONITORING SISWA REAL-TIME -->
             <div id="admin-tab-monitor" class="p-6 space-y-5">
-                <!-- Panel Kontrol Status Aktif / Belum Aktif / Mode Blokir Ujian -->
                 <div id="exam-status-control-card" class="bg-slate-900 border border-emerald-500/40 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
                         <div id="exam-status-icon-box" class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
@@ -206,13 +204,13 @@
                         <button id="btn-set-exam-inactive" onclick="setExamMode('inactive')" class="bg-slate-800 hover:bg-amber-600 text-slate-300 hover:text-white border border-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
                             <i class="fa-solid fa-pause"></i> Belum Aktif
                         </button>
-                        <button id="btn-set-exam-blocked" onclick="setExamMode('blocked')" class="bg-slate-800 hover:bg-red-600 text-slate-300 hover:text-white border border-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                        <button id="btn-set-exam-blocked" onclick="confirmAndSetBlockedMode()" class="bg-slate-800 hover:bg-red-600 text-slate-300 hover:text-white border border-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
                             <i class="fa-solid fa-shield-halved"></i> Mode Blokir
                         </button>
                     </div>
                 </div>
 
-                <!-- Ringkasan Statistik (5 Kolom termasuk Belum Login) -->
+                <!-- Ringkasan Statistik -->
                 <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
                     <div class="bg-slate-900 border border-slate-700 rounded-xl p-3.5">
                         <span class="text-xs text-slate-400 block">Total Peserta</span>
@@ -308,7 +306,7 @@
                 </div>
             </div>
 
-            <!-- TAB 1B: DATA PESERTA TERDAFTAR (WHITELIST & EKSPOR/IMPOR EXCEL) -->
+            <!-- TAB 1B: DATA PESERTA TERDAFTAR -->
             <div id="admin-tab-participants" class="hidden p-6 space-y-5">
                 <div class="bg-slate-900 border border-slate-700 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -477,7 +475,7 @@
     </div>
 
     <!-- =====================================================================
-         2. LAYAR UJIAN UTAMA (Terkunci Fullscreen + Portal SMAN 1 Teruna)
+         2. LAYAR UJIAN UTAMA
          ===================================================================== -->
     <div id="exam-screen" class="hidden flex-1 flex flex-col h-screen">
         <header class="bg-slate-950 border-b border-slate-800 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
@@ -657,8 +655,7 @@
         const STORAGE_PREFIX = 'terunax_x_';
         const storageKey = (key) => STORAGE_PREFIX + key;
 
-       // ---> TAMBAHKAN KODE AUTO-RELOAD DI SINI <---
-        const APP_VERSION = "v1.1"; // Naikkan angka ini (misal ke "v1.2") setiap kali Anda update file di GitHub
+        const APP_VERSION = "v1.2";
         if (localStorage.getItem(storageKey('app_version')) !== APP_VERSION) {
             localStorage.setItem(storageKey('app_version'), APP_VERSION);
             window.location.reload(true);
@@ -681,8 +678,10 @@
             const savedCfg = JSON.parse(localStorage.getItem(storageKey('config')));
             if (savedCfg) {
                 examConfig = { ...DEFAULT_CONFIG, ...savedCfg };
-                if (!savedCfg.examMode) {
-                    examConfig.examMode = savedCfg.examOpen === false ? 'inactive' : 'active';
+                // Mencegah status 'blocked' dari cache lokal mengunci aplikasi saat awal dimuat
+                if (examConfig.examMode === 'blocked') {
+                    examConfig.examMode = 'active';
+                    examConfig.examOpen = true;
                 }
             }
         } catch (e) {}
@@ -696,6 +695,7 @@
         let isViolationModalOpen = false;
         let currentSessionDocId = null;
         let allSessionsCache = [];
+        let verifiedAdminPin = null;
 
         const FIREBASE_CONFIG_X = {
             apiKey: "AIzaSyAE__K653WJfZpz_FpZ72Z0Cit2hIJQXhU",
@@ -873,11 +873,15 @@
                 currentUser = auth.currentUser;
                 updateServerStatusBadge(true);
 
-                // Dengarkan perubahan konfigurasi global
+                // Dengarkan perubahan konfigurasi global dari server
                 const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_settings', 'global');
                 onSnapshot(configDocRef, (snap) => {
                     if (snap.exists()) {
                         const data = snap.data();
+                        // Abaikan pembaruan jika dokumen tidak terverifikasi PIN pengawas
+                        if (data.adminAuthPin && data.adminAuthPin !== examConfig.proctorPin && !verifiedAdminPin) {
+                            return;
+                        }
                         examConfig = { ...DEFAULT_CONFIG, ...data };
                         if (!data.examMode) {
                             examConfig.examMode = data.examOpen === false ? 'inactive' : 'active';
@@ -893,7 +897,7 @@
                     }
                 });
 
-                // Dengarkan daftar peserta terdaftar (otomatis memperbarui tabel Monitoring juga)
+                // Dengarkan daftar peserta terdaftar
                 const partColRef = collection(db, 'artifacts', appId, 'public', 'data', 'exam_participants');
                 onSnapshot(partColRef, (snapshot) => {
                     const list = [];
@@ -912,7 +916,6 @@
                         const data = { docId: docSnap.id, ...docSnap.data() };
                         sessions.push(data);
 
-                        // Cek pemblokiran / buka blokir jarak jauh pada perangkat siswa
                         if (currentSessionDocId && docSnap.id === currentSessionDocId) {
                             if (data.status === 'BLOCKED' && examActive) {
                                 showBlockedResultScreen(data.lastReason || 'Sesi Anda diblokir oleh Pengawas.');
@@ -952,13 +955,9 @@
             }
         }
 
-        // =====================================================================
-        // MENGGABUNGKAN DATA PESERTA TERDAFTAR + STATUS SESI REAL-TIME
-        // =====================================================================
         function getMergedMonitoringList() {
             const mergedMap = new Map();
 
-            // 1. Masukkan seluruh siswa dari Data Peserta terlebih dahulu (Status default: WAITING / Belum Login)
             registeredParticipants.forEach((p) => {
                 const docId = p.nis.replace(/[^a-zA-Z0-9_-]/g, '_');
                 mergedMap.set(docId, {
@@ -972,7 +971,6 @@
                 });
             });
 
-            // 2. Gabungkan dengan data sesi real-time (ACTIVE, BLOCKED, FINISHED)
             allSessionsCache.forEach((s) => {
                 const docId = s.docId || String(s.studentId || '').replace(/[^a-zA-Z0-9_-]/g, '_');
                 const existing = mergedMap.get(docId);
@@ -993,7 +991,17 @@
         // =====================================================================
         // FUNGSI KONTROL RUANG ADMIN & MONITORING
         // =====================================================================
+        window.confirmAndSetBlockedMode = function () {
+            if (confirm("Yakin ingin mengaktifkan MODE BLOKIR? Seluruh siswa yang sedang ujian akan langsung terblokir.")) {
+                setExamMode('blocked');
+            }
+        };
+
         window.setExamMode = async function (mode) {
+            if (!verifiedAdminPin) {
+                alert("Sesi admin tidak terverifikasi. Silakan login ulang.");
+                return;
+            }
             examConfig.examMode = mode;
             examConfig.examOpen = mode === 'active';
             localStorage.setItem(storageKey('config'), JSON.stringify(examConfig));
@@ -1004,7 +1012,9 @@
                     const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_settings', 'global');
                     await setDoc(configDocRef, {
                         examMode: examConfig.examMode,
-                        examOpen: examConfig.examOpen
+                        examOpen: examConfig.examOpen,
+                        adminAuthPin: verifiedAdminPin,
+                        updatedAt: Date.now()
                     }, { merge: true });
 
                     if (mode === 'blocked') {
@@ -1014,12 +1024,15 @@
                                 await updateDoc(sessionRef, {
                                     status: 'BLOCKED',
                                     lastReason: 'Diblokir massal (Mode Blokir diaktifkan Pengawas)',
+                                    adminAuthPin: verifiedAdminPin,
                                     updatedAt: Date.now()
                                 });
                             }
                         }
                     }
-                } catch (e) {}
+                } catch (e) {
+                    console.error("Gagal menyinkronkan status mode ujian:", e);
+                }
             }
         };
 
@@ -1039,6 +1052,7 @@
                 document.getElementById('control-login-error').classList.remove('hidden');
                 return;
             }
+            verifiedAdminPin = pin;
             closeProctorLogin();
             applyConfigToUI();
             renderRegisteredParticipantsTable();
@@ -1049,6 +1063,7 @@
         };
 
         window.closeControlRoom = function () {
+            verifiedAdminPin = null;
             document.getElementById('control-room-screen').classList.add('hidden');
             document.getElementById('lobby-screen').classList.remove('hidden');
         };
@@ -1077,6 +1092,7 @@
         };
 
         window.saveControlSettings = async function () {
+            if (!verifiedAdminPin) return;
             const newSchool = document.getElementById('ctrl-school-name').value.trim() || DEFAULT_CONFIG.schoolName;
             const newPin = document.getElementById('ctrl-proctor-pin').value.trim() || DEFAULT_CONFIG.proctorPin;
             const newUrl = document.getElementById('ctrl-exam-url').value.trim() || DEFAULT_CONFIG.examUrl;
@@ -1099,7 +1115,12 @@
             if (db && currentUser) {
                 try {
                     const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_settings', 'global');
-                    await setDoc(configDocRef, examConfig, { merge: true });
+                    await setDoc(configDocRef, {
+                        ...examConfig,
+                        adminAuthPin: verifiedAdminPin,
+                        updatedAt: Date.now()
+                    }, { merge: true });
+                    verifiedAdminPin = newPin;
                 } catch (e) {}
             }
 
@@ -1109,19 +1130,24 @@
         };
 
         window.resetDefaultSettings = async function () {
+            if (!verifiedAdminPin) return;
             examConfig = { ...DEFAULT_CONFIG };
             localStorage.setItem(storageKey('config'), JSON.stringify(examConfig));
             applyConfigToUI();
             if (db && currentUser) {
                 try {
                     const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_settings', 'global');
-                    await setDoc(configDocRef, examConfig);
+                    await setDoc(configDocRef, {
+                        ...examConfig,
+                        adminAuthPin: verifiedAdminPin,
+                        updatedAt: Date.now()
+                    });
                 } catch (e) {}
             }
         };
 
         // =====================================================================
-        // MANAJEMEN DATA PESERTA TERDAFTAR (WHITELIST & EXCEL XLSX)
+        // MANAJEMEN DATA PESERTA TERDAFTAR
         // =====================================================================
         function loadLocalParticipants() {
             try {
@@ -1158,6 +1184,7 @@
         }
 
         window.toggleWhitelistMode = async function () {
+            if (!verifiedAdminPin) return;
             const checked = document.getElementById('ctrl-strict-whitelist').checked;
             examConfig.strictWhitelist = checked;
             localStorage.setItem(storageKey('config'), JSON.stringify(examConfig));
@@ -1165,12 +1192,13 @@
             if (db && currentUser) {
                 try {
                     const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_settings', 'global');
-                    await setDoc(configDocRef, { strictWhitelist: checked }, { merge: true });
+                    await setDoc(configDocRef, { strictWhitelist: checked, adminAuthPin: verifiedAdminPin }, { merge: true });
                 } catch (e) {}
             }
         };
 
         window.addSingleParticipant = async function () {
+            if (!verifiedAdminPin) return;
             const nisInput = document.getElementById('new-part-nis');
             const nameInput = document.getElementById('new-part-name');
             const nis = nisInput.value.trim();
@@ -1193,12 +1221,13 @@
             if (db && currentUser) {
                 try {
                     const docId = nis.replace(/[^a-zA-Z0-9_-]/g, '_');
-                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'exam_participants', docId), { nis, name });
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'exam_participants', docId), { nis, name, adminAuthPin: verifiedAdminPin });
                 } catch (e) {}
             }
         };
 
         window.removeParticipant = async function (nis) {
+            if (!verifiedAdminPin) return;
             registeredParticipants = registeredParticipants.filter(p => p.nis !== nis);
             localStorage.setItem(storageKey('participants'), JSON.stringify(registeredParticipants));
             renderRegisteredParticipantsTable();
@@ -1213,6 +1242,8 @@
         };
 
         window.clearAllParticipants = async function () {
+            if (!verifiedAdminPin) return;
+            if (!confirm("Hapus seluruh daftar peserta terdaftar?")) return;
             const oldList = [...registeredParticipants];
             registeredParticipants = [];
             localStorage.setItem(storageKey('participants'), JSON.stringify([]));
@@ -1244,6 +1275,7 @@
         };
 
         window.importParticipantsExcel = function (event) {
+            if (!verifiedAdminPin) return;
             const file = event.target.files[0];
             if (!file || typeof XLSX === 'undefined') return;
 
@@ -1278,7 +1310,7 @@
 
                         if (db && currentUser) {
                             const docId = nis.replace(/[^a-zA-Z0-9_-]/g, '_');
-                            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'exam_participants', docId), { nis, name });
+                            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'exam_participants', docId), { nis, name, adminAuthPin: verifiedAdminPin });
                         }
                     }
 
@@ -1451,7 +1483,7 @@
         };
 
         window.remoteBlockStudent = async function (docId, sName, sId) {
-            if (!db || !currentUser) return;
+            if (!db || !currentUser || !verifiedAdminPin) return;
             try {
                 const sessionRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_sessions', docId);
                 await setDoc(sessionRef, {
@@ -1459,13 +1491,14 @@
                     studentId: sId || docId,
                     status: 'BLOCKED',
                     lastReason: 'Diblokir langsung oleh Pengawas / Admin',
+                    adminAuthPin: verifiedAdminPin,
                     updatedAt: Date.now()
                 }, { merge: true });
             } catch (e) {}
         };
 
         window.remoteUnlockStudent = async function (docId) {
-            if (!db || !currentUser) return;
+            if (!db || !currentUser || !verifiedAdminPin) return;
             try {
                 const sessionRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_sessions', docId);
                 await updateDoc(sessionRef, {
@@ -1473,19 +1506,19 @@
                     violations: 0,
                     lastReason: 'Blokir dibuka jarak jauh oleh Pengawas',
                     remoteUnlockedAt: Date.now(),
+                    adminAuthPin: verifiedAdminPin,
                     updatedAt: Date.now()
                 });
             } catch (e) {}
         };
 
-        // =====================================================================
-        // AKSI MASSAL: BLOKIR SEMUA PESERTA SECARA KESELURUHAN
-        // =====================================================================
         window.remoteBlockAllStudents = async function () {
+            if (!verifiedAdminPin) return;
+            if (!confirm("Yakin ingin memblokir SEMUA peserta sekarang?")) return;
+
             const allStudents = getMergedMonitoringList();
             const targets = allStudents.filter(s => s.status !== 'FINISHED' && s.status !== 'BLOCKED');
 
-            // Aktifkan mode blokir global agar siswa baru tidak bisa login
             await setExamMode('blocked');
 
             if (!db || !currentUser || targets.length === 0) {
@@ -1505,6 +1538,7 @@
                             studentId: s.studentId || s.docId,
                             status: 'BLOCKED',
                             lastReason: 'Diblokir massal secara keseluruhan oleh Pengawas / Admin',
+                            adminAuthPin: verifiedAdminPin,
                             updatedAt: now
                         }, { merge: true });
                     });
@@ -1516,14 +1550,11 @@
             }
         };
 
-        // =====================================================================
-        // AKSI MASSAL: BUKA BLOKIR SEMUA PESERTA SECARA KESELURUHAN
-        // =====================================================================
         window.remoteUnlockAllStudents = async function () {
+            if (!verifiedAdminPin) return;
             const allStudents = getMergedMonitoringList();
             const blockedTargets = allStudents.filter(s => s.status === 'BLOCKED');
 
-            // Jika mode global sedang 'blocked', kembalikan ke 'active' agar lobi terbuka
             if (resolveCurrentExamMode() === 'blocked') {
                 await setExamMode('active');
             }
@@ -1547,6 +1578,7 @@
                             violations: 0,
                             lastReason: 'Blokir dibuka massal secara keseluruhan oleh Pengawas / Admin',
                             remoteUnlockedAt: now,
+                            adminAuthPin: verifiedAdminPin,
                             updatedAt: now
                         }, { merge: true });
                     });
@@ -1559,7 +1591,8 @@
         };
 
         window.clearAllSessionsAdmin = async function () {
-            if (!db || !currentUser) return;
+            if (!db || !currentUser || !verifiedAdminPin) return;
+            if (!confirm("Reset seluruh status sesi ujian siswa?")) return;
             for (const s of allSessionsCache) {
                 try {
                     await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'exam_sessions', s.docId));
@@ -1643,7 +1676,6 @@
                 }
             }
 
-            // Cek apakah akun siswa ini sudah dalam status TERBLOKIR di server
             const docIdCandidate = idInput.replace(/[^a-zA-Z0-9_-]/g, '_');
             const existingSession = allSessionsCache.find(s => s.docId === docIdCandidate);
             if (existingSession && existingSession.status === 'BLOCKED') {
@@ -1731,7 +1763,6 @@
             document.getElementById('violation-counter').textContent = `${violationCount} / ${examConfig.maxViolations}`;
             addSecurityLog(`PELANGGARAN #${violationCount}: ${reason}`, 'warn');
 
-            // Jika melanggar lebih dari batas maksimal (3x) -> otomatis TERBLOKIR
             if (violationCount >= examConfig.maxViolations) {
                 syncStudentSession('BLOCKED', `Diblokir otomatis (${violationCount}x): ${reason}`);
                 showBlockedResultScreen(`DIBLOKIR OTOMATIS: Melanggar batas maksimal (${examConfig.maxViolations}x) - ${reason}`);
