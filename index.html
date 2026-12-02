@@ -259,7 +259,7 @@
                             <option value="WAITING">Belum Login</option>
                             <option value="FINISHED">Selesai</option>
                         </select>
-                        <input type="text" id="monitor-search-input" oninput="renderAdminStudentsTable()" placeholder="Cari NISN / Password..." class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-indigo-500">
+                        <input type="text" id="monitor-search-input" oninput="renderAdminStudentsTable()" placeholder="Cari Nama / NISN / Password..." class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-indigo-500">
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <button onclick="remoteBlockAllStudents()" class="bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow">
@@ -291,7 +291,7 @@
                         <thead class="bg-slate-950/80 text-slate-400 uppercase text-[11px] border-b border-slate-700 sticky top-0">
                             <tr>
                                 <th class="px-4 py-3">No</th>
-                                <th class="px-4 py-3">NISN & Password</th>
+                                <th class="px-4 py-3">Nama, NISN & Password</th>
                                 <th class="px-4 py-3">Status</th>
                                 <th class="px-4 py-3">Pelanggaran</th>
                                 <th class="px-4 py-3">Keterangan</th>
@@ -342,11 +342,12 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+                    <input type="text" id="new-part-fullname" placeholder="Nama Lengkap Siswa" class="sm:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white text-xs sm:text-sm focus:outline-none focus:border-indigo-500">
+                    <input type="text" id="new-part-name" placeholder="NISN Siswa" class="bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white text-xs sm:text-sm focus:outline-none focus:border-indigo-500">
                     <input type="text" id="new-part-nis" placeholder="Password" class="bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white text-xs sm:text-sm focus:outline-none focus:border-indigo-500">
-                    <input type="text" id="new-part-name" placeholder="NISN Siswa" class="sm:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white text-xs sm:text-sm focus:outline-none focus:border-indigo-500">
                     <button onclick="addSingleParticipant()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2 px-4 rounded-xl text-xs sm:text-sm transition">
-                        <i class="fa-solid fa-plus mr-1"></i> Tambah Peserta
+                        <i class="fa-solid fa-plus mr-1"></i> Tambah
                     </button>
                 </div>
 
@@ -355,14 +356,15 @@
                         <thead class="bg-slate-950/80 text-slate-400 uppercase text-[11px] border-b border-slate-700 sticky top-0">
                             <tr>
                                 <th class="px-4 py-2.5">No</th>
-                                <th class="px-4 py-2.5">Password</th>
+                                <th class="px-4 py-2.5">Nama Peserta</th>
                                 <th class="px-4 py-2.5">NISN</th>
+                                <th class="px-4 py-2.5">Password</th>
                                 <th class="px-4 py-2.5 text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody id="registered-participants-tbody" class="divide-y divide-slate-800 text-slate-300">
                             <tr>
-                                <td colspan="4" class="px-4 py-6 text-center text-slate-500">Belum ada data peserta terdaftar.</td>
+                                <td colspan="5" class="px-4 py-6 text-center text-slate-500">Belum ada data peserta terdaftar.</td>
                             </tr>
                         </tbody>
                     </table>
@@ -698,6 +700,7 @@
         let timeLeft = examConfig.durationMinutes * 60;
         let timerInterval = null;
         let studentName = "";
+        let studentFullName = "";
         let studentId = "";
         let isViolationModalOpen = false;
         let currentSessionDocId = null;
@@ -1063,6 +1066,7 @@
                 const docId = p.nis.replace(/[^a-zA-Z0-9_-]/g, '_');
                 mergedMap.set(docId, {
                     docId,
+                    fullName: p.fullName || '',
                     studentName: p.name,
                     studentId: p.nis,
                     status: 'WAITING',
@@ -1077,6 +1081,7 @@
                 const existing = mergedMap.get(docId);
                 mergedMap.set(docId, {
                     docId,
+                    fullName: s.fullName || (existing ? existing.fullName : ''),
                     studentName: s.studentName || (existing ? existing.studentName : '-'),
                     studentId: s.studentId || (existing ? existing.studentId : '-'),
                     status: s.status || 'WAITING',
@@ -1304,15 +1309,16 @@
             if (!tbody) return;
 
             if (registeredParticipants.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-500">Belum ada data peserta terdaftar.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-6 text-center text-slate-500">Belum ada data peserta terdaftar.</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = registeredParticipants.map((p, idx) => `
                 <tr class="hover:bg-slate-800/40">
                     <td class="px-4 py-2 text-slate-400">${idx + 1}</td>
+                    <td class="px-4 py-2 font-medium text-white">${escapeHtml(p.fullName || '-')}</td>
+                    <td class="px-4 py-2 font-mono text-slate-300">${escapeHtml(p.name)}</td>
                     <td class="px-4 py-2 font-mono text-indigo-300">${escapeHtml(p.nis)}</td>
-                    <td class="px-4 py-2 font-medium text-white">${escapeHtml(p.name)}</td>
                     <td class="px-4 py-2 text-right">
                         <button onclick="removeParticipant('${escapeHtml(p.nis)}')" class="text-red-400 hover:text-red-300 text-xs px-2 py-1 rounded">
                             <i class="fa-solid fa-trash"></i>
@@ -1338,29 +1344,32 @@
 
         window.addSingleParticipant = async function () {
             if (!verifiedAdminPin) return;
+            const fullNameInput = document.getElementById('new-part-fullname');
             const nisInput = document.getElementById('new-part-nis');
             const nameInput = document.getElementById('new-part-name');
+            const fullName = fullNameInput ? fullNameInput.value.trim() : '';
             const nis = nisInput.value.trim();
             const name = nameInput.value.trim();
             if (!nis || !name) return;
 
             const existingIdx = registeredParticipants.findIndex(p => p.nis.toLowerCase() === nis.toLowerCase());
             if (existingIdx >= 0) {
-                registeredParticipants[existingIdx] = { nis, name };
+                registeredParticipants[existingIdx] = { fullName, nis, name };
             } else {
-                registeredParticipants.push({ nis, name });
+                registeredParticipants.push({ fullName, nis, name });
             }
 
             localStorage.setItem(storageKey('participants'), JSON.stringify(registeredParticipants));
             renderRegisteredParticipantsTable();
             renderAdminStudentsTable();
+            if (fullNameInput) fullNameInput.value = '';
             nisInput.value = '';
             nameInput.value = '';
 
             if (db && currentUser && isServerConnected) {
                 try {
                     const docId = nis.replace(/[^a-zA-Z0-9_-]/g, '_');
-                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'exam_participants', docId), { nis, name, adminAuthPin: verifiedAdminPin });
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'exam_participants', docId), { fullName, nis, name, adminAuthPin: verifiedAdminPin });
                 } catch (e) {}
             }
         };
@@ -1402,12 +1411,12 @@
         window.downloadTemplateExcel = function () {
             if (typeof XLSX === 'undefined') return;
             const rows = [
-                { "Password": "PASS001", "NISN": "0091234561" },
-                { "Password": "PASS002", "NISN": "0091234562" },
-                { "Password": "PASS003", "NISN": "0091234563" }
+                { "Nama": "Ahmad Fauzi", "NISN": "0091234561", "Password": "PASS001" },
+                { "Nama": "Siti Nurhaliza", "NISN": "0091234562", "Password": "PASS002" },
+                { "Nama": "Budi Santoso", "NISN": "0091234563", "Password": "PASS003" }
             ];
             const ws = XLSX.utils.json_to_sheet(rows);
-            ws['!cols'] = [{ wch: 18 }, { wch: 35 }];
+            ws['!cols'] = [{ wch: 30 }, { wch: 18 }, { wch: 18 }];
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Format_Peserta");
             XLSX.writeFile(wb, "Format_Peserta_Ujian_Kelas_X.xlsx");
@@ -1429,27 +1438,54 @@
                     for (let i = 0; i < rows.length; i++) {
                         const row = rows[i];
                         if (!row || row.length < 2) continue;
-                        let nis = String(row[0] || '').trim();
-                        let name = String(row[1] || '').trim();
 
-                        if (row.length >= 3 && !isNaN(Number(row[0])) && String(row[1]).trim() && String(row[2]).trim()) {
-                            nis = String(row[1]).trim();
-                            name = String(row[2]).trim();
+                        let fullName = '';
+                        let name = '';
+                        let nis = '';
+
+                        const c0 = String(row[0] || '').trim();
+                        const c1 = String(row[1] || '').trim();
+                        const c2 = String(row[2] || '').trim();
+                        const c3 = String(row[3] || '').trim();
+
+                        if (i === 0 && ['no', 'nama', 'nama siswa', 'nama lengkap', 'nis', 'nisn', 'password'].includes(c0.toLowerCase())) {
+                            continue;
+                        }
+
+                        if (row.length >= 4 && !isNaN(Number(c0)) && c1 && c2 && c3) {
+                            // Format: No | Nama | NISN | Password
+                            fullName = c1;
+                            name = c2;
+                            nis = c3;
+                        } else if (row.length >= 3 && c0 && c1 && c2) {
+                            // Format: Nama | NISN | Password  ATAU  No | Password | NISN
+                            if (!isNaN(Number(c0)) && c0.length <= 4) {
+                                nis = c1;
+                                name = c2;
+                            } else {
+                                fullName = c0;
+                                name = c1;
+                                nis = c2;
+                            }
+                        } else {
+                            // Format 2 kolom lama: Password | NISN
+                            nis = c0;
+                            name = c1;
                         }
 
                         if (!nis || !name) continue;
-                        if (['nis', 'password', 'no'].includes(nis.toLowerCase())) continue;
+                        if (['nis', 'password', 'no', 'nisn', 'nama'].includes(nis.toLowerCase())) continue;
 
                         const existingIdx = registeredParticipants.findIndex(p => p.nis.toLowerCase() === nis.toLowerCase());
                         if (existingIdx >= 0) {
-                            registeredParticipants[existingIdx] = { nis, name };
+                            registeredParticipants[existingIdx] = { fullName, nis, name };
                         } else {
-                            registeredParticipants.push({ nis, name });
+                            registeredParticipants.push({ fullName, nis, name });
                         }
 
                         if (db && currentUser && isServerConnected) {
                             const docId = nis.replace(/[^a-zA-Z0-9_-]/g, '_');
-                            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'exam_participants', docId), { nis, name, adminAuthPin: verifiedAdminPin });
+                            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'exam_participants', docId), { fullName, nis, name, adminAuthPin: verifiedAdminPin });
                         }
                     }
 
@@ -1468,11 +1504,12 @@
             if (typeof XLSX === 'undefined') return;
             const rows = registeredParticipants.map((p, idx) => ({
                 "No": idx + 1,
-                "Password": p.nis,
-                "NISN": p.name
+                "Nama": p.fullName || '-',
+                "NISN": p.name,
+                "Password": p.nis
             }));
-            const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ "No": "", "Password": "", "NISN": "" }]);
-            ws['!cols'] = [{ wch: 6 }, { wch: 18 }, { wch: 35 }];
+            const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ "No": "", "Nama": "", "NISN": "", "Password": "" }]);
+            ws['!cols'] = [{ wch: 6 }, { wch: 30 }, { wch: 18 }, { wch: 18 }];
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Data_Peserta");
             XLSX.writeFile(wb, `Data_Peserta_Kelas_X_${examConfig.schoolName.replace(/\s+/g, '_')}.xlsx`);
@@ -1489,15 +1526,16 @@
             };
             const rows = mergedList.map((s, idx) => ({
                 "No": idx + 1,
-                "Password": s.studentId || '-',
+                "Nama": s.fullName || '-',
                 "NISN": s.studentName || '-',
+                "Password": s.studentId || '-',
                 "Status": statusMap[s.status] || s.status,
                 "Jumlah Pelanggaran": s.violations || 0,
                 "Keterangan": s.lastReason || '-',
                 "Waktu Update": s.updatedAt ? new Date(s.updatedAt).toLocaleString('id-ID') : '-'
             }));
             const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ "Info": "Belum ada data peserta" }]);
-            ws['!cols'] = [{ wch: 6 }, { wch: 18 }, { wch: 30 }, { wch: 15 }, { wch: 18 }, { wch: 35 }, { wch: 22 }];
+            ws['!cols'] = [{ wch: 6 }, { wch: 30 }, { wch: 18 }, { wch: 18 }, { wch: 15 }, { wch: 18 }, { wch: 35 }, { wch: 22 }];
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Laporan_Ujian");
             XLSX.writeFile(wb, `Laporan_Monitoring_Kelas_X_${examConfig.schoolName.replace(/\s+/g, '_')}.xlsx`);
@@ -1576,6 +1614,7 @@
             const filteredStudents = allStudents.filter((s) => {
                 const matchStatus = filterStatus === 'ALL' || s.status === filterStatus;
                 const matchQuery = !searchKeyword ||
+                    String(s.fullName || '').toLowerCase().includes(searchKeyword) ||
                     String(s.studentName).toLowerCase().includes(searchKeyword) ||
                     String(s.studentId).toLowerCase().includes(searchKeyword);
                 return matchStatus && matchQuery;
@@ -1600,7 +1639,7 @@
                 if (s.status === 'BLOCKED') {
                     actionBtn = `<button onclick="remoteUnlockStudent('${escapeHtml(s.docId)}')" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition"><i class="fa-solid fa-unlock mr-1"></i> Buka Blokir</button>`;
                 } else if (s.status === 'ACTIVE' || s.status === 'WAITING') {
-                    actionBtn = `<button onclick="remoteBlockStudent('${escapeHtml(s.docId)}', '${escapeHtml(s.studentName)}', '${escapeHtml(s.studentId)}')" class="bg-red-600/80 hover:bg-red-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition"><i class="fa-solid fa-ban mr-1"></i> Blokir</button>`;
+                    actionBtn = `<button onclick="remoteBlockStudent('${escapeHtml(s.docId)}', '${escapeHtml(s.studentName)}', '${escapeHtml(s.studentId)}', '${escapeHtml(s.fullName || '')}')" class="bg-red-600/80 hover:bg-red-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition"><i class="fa-solid fa-ban mr-1"></i> Blokir</button>`;
                 } else {
                     actionBtn = `<span class="text-xs text-slate-500">-</span>`;
                 }
@@ -1609,8 +1648,9 @@
                     <tr class="hover:bg-slate-800/40">
                         <td class="px-4 py-3 text-slate-400">${idx + 1}</td>
                         <td class="px-4 py-3">
-                            <div class="font-semibold text-white">${escapeHtml(s.studentName)}</div>
-                            <div class="text-xs text-slate-400 font-mono">${escapeHtml(s.studentId)}</div>
+                            ${s.fullName ? `<div class="font-semibold text-white">${escapeHtml(s.fullName)}</div>` : ''}
+                            <div class="${s.fullName ? 'text-xs text-slate-300' : 'font-semibold text-white'}">NISN: <span class="font-mono">${escapeHtml(s.studentName)}</span></div>
+                            <div class="text-xs text-indigo-300 font-mono">Pass: ${escapeHtml(s.studentId)}</div>
                         </td>
                         <td class="px-4 py-3">${statusBadge}</td>
                         <td class="px-4 py-3 font-mono font-bold ${s.violations > 0 ? 'text-amber-400' : 'text-slate-500'}">${s.violations || 0} / ${examConfig.maxViolations}</td>
@@ -1621,11 +1661,12 @@
             }).join('');
         };
 
-        window.remoteBlockStudent = async function (docId, sName, sId) {
+        window.remoteBlockStudent = async function (docId, sName, sId, sFullName) {
             if (!db || !currentUser || !verifiedAdminPin || !isServerConnected) return;
             try {
                 const sessionRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_sessions', docId);
                 await setDoc(sessionRef, {
+                    fullName: sFullName || '',
                     studentName: sName || 'Peserta',
                     studentId: sId || docId,
                     status: 'BLOCKED',
@@ -1673,6 +1714,7 @@
                     chunk.forEach((s) => {
                         const sessionRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_sessions', s.docId);
                         batch.set(sessionRef, {
+                            fullName: s.fullName || '',
                             studentName: s.studentName || 'Peserta',
                             studentId: s.studentId || s.docId,
                             status: 'BLOCKED',
@@ -1711,6 +1753,7 @@
                     chunk.forEach((s) => {
                         const sessionRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_sessions', s.docId);
                         batch.set(sessionRef, {
+                            fullName: s.fullName || '',
                             studentName: s.studentName || 'Peserta',
                             studentId: s.studentId || s.docId,
                             status: 'ACTIVE',
@@ -1744,6 +1787,7 @@
         // =====================================================================
         async function syncStudentSession(status, reason) {
             const payload = {
+                fullName: studentFullName,
                 studentName,
                 studentId,
                 status,
@@ -1804,15 +1848,14 @@
                 return;
             }
 
-            if (examConfig.strictWhitelist) {
-                const matched = registeredParticipants.find(
-                    p => p.nis.toLowerCase() === idInput.toLowerCase() && p.name.toLowerCase() === nameInput.toLowerCase()
-                );
-                if (!matched) {
-                    errorBox.textContent = "Akses Ditolak: NISN dan Password Anda tidak cocok dengan daftar peserta ujian terdaftar!";
-                    errorBox.classList.remove('hidden');
-                    return;
-                }
+            const matchedParticipant = registeredParticipants.find(
+                p => p.nis.toLowerCase() === idInput.toLowerCase() && p.name.toLowerCase() === nameInput.toLowerCase()
+            );
+
+            if (examConfig.strictWhitelist && !matchedParticipant) {
+                errorBox.textContent = "Akses Ditolak: NISN dan Password Anda tidak cocok dengan daftar peserta ujian terdaftar!";
+                errorBox.classList.remove('hidden');
+                return;
             }
 
             const docIdCandidate = idInput.replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -1827,6 +1870,7 @@
             }
 
             errorBox.classList.add('hidden');
+            studentFullName = matchedParticipant ? (matchedParticipant.fullName || '') : '';
             studentName = nameInput;
             studentId = idInput;
             currentSessionDocId = docIdCandidate;
